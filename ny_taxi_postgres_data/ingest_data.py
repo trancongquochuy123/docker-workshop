@@ -1,7 +1,16 @@
+# uv run python ingest_data.py \
+#   --pg-user=root \
+#   --pg-pass=root \
+#   --pg-host=localhost \
+#   --pg-port=5432 \
+#   --pg-db=ny_taxi \
+#   --target-table=yellow_taxi_data \
+#   --url=https://github.com/DataTalksClub/nyc-tlc-data/releases/download/yellow/yellow_tripdata_2021-01.csv.gz
+
+import click
 import pandas as pd
 from sqlalchemy import create_engine
 from tqdm import tqdm
-
 
 dtype = {
     "VendorID": "Int64",
@@ -28,26 +37,27 @@ parse_dates = [
 ]
 
 
-def run():
-    year = 2021
-    month = 1
-    chunk_size = 100000
-
-    pg_user = "root"
-    pg_password = "root"
-    pg_host = "localhost"
-    pg_port = "5432"
-    pg_database = "ny_taxi"
-
-    target_table = "yellow_taxi_data"
-
-    url = (
-        "https://github.com/DataTalksClub/nyc-tlc-data/releases/download/yellow/"
-        f"yellow_tripdata_{year}-{month:02d}.csv.gz"
-    )
-
+@click.command()
+@click.option("--pg-user", default="root", help="PostgreSQL user")
+@click.option("--pg-pass", default="root", help="PostgreSQL password")
+@click.option("--pg-host", default="localhost", help="PostgreSQL host")
+@click.option("--pg-port", default=5432, type=int, help="PostgreSQL port")
+@click.option("--pg-db", default="ny_taxi", help="PostgreSQL database")
+@click.option("--target-table", default="yellow_taxi_data", help="Target table")
+@click.option("--chunk-size", default=100000, type=int, help="Chunk size")
+@click.option("--url", required=True, help="CSV URL")
+def run(
+    pg_user,
+    pg_pass,
+    pg_host,
+    pg_port,
+    pg_db,
+    target_table,
+    chunk_size,
+    url
+):
     engine = create_engine(
-        f"postgresql+psycopg://{pg_user}:{pg_password}@{pg_host}:{pg_port}/{pg_database}"
+        f"postgresql+psycopg://{pg_user}:{pg_pass}@{pg_host}:{pg_port}/{pg_db}"
     )
 
     df_iter = pd.read_csv(
@@ -60,7 +70,7 @@ def run():
 
     first = True
 
-    for df_chunk in tqdm(df_iter):
+    for df_chunk in tqdm(df_iter, desc="Loading data"):
 
         if first:
             df_chunk.head(0).to_sql(
@@ -69,7 +79,7 @@ def run():
                 if_exists="replace"
             )
             first = False
-            print("Table created")
+            tqdm.write(f"Created table: {target_table}")
 
         df_chunk.to_sql(
             name=target_table,
@@ -77,7 +87,7 @@ def run():
             if_exists="append"
         )
 
-        tqdm.write(f"Inserted {len(df_chunk)} rows")
+        tqdm.write(f"Inserted {len(df_chunk):,} rows")
 
 
 if __name__ == "__main__":

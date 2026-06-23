@@ -1,0 +1,12 @@
+.venv
+__pycache__
+*.pyc
+.git
+.gitignore
+*.parquet
+*.csv
+*.csv.gz
+.env
+README.md
+notebook.ipynb
+.ipynb_checkpoints
