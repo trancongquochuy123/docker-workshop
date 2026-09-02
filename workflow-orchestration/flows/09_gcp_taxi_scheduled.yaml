@@ -13,11 +13,11 @@ inputs:
     defaults: green
 
 variables:
-  file: "{{inputs.taxi}}_tripdata_{{trigger.date | date('yyyy-MM')}}.csv"
+  file: "{{inputs.taxi}}_tripdata_{{(trigger.date ?? execution.startDate) | date('yyyy-MM')}}.csv"
   gcs_file: "gs://{{kv('GCP_BUCKET_NAME')}}/{{vars.file}}"
-  table: "{{kv('GCP_DATASET')}}.{{inputs.taxi}}_tripdata_{{trigger.date | date('yyyy_MM')}}"
-  data: "{{outputs.extract.outputFiles[inputs.taxi ~ '_tripdata_' ~ (trigger.date | date('yyyy-MM')) ~ '.csv']}}"
-
+  table: "{{kv('GCP_DATASET')}}.{{inputs.taxi}}_tripdata_{{(trigger.date ?? execution.startDate) | date('yyyy_MM')}}"
+  data: "{{outputs.extract.outputFiles[inputs.taxi ~ '_tripdata_' ~ ((trigger.date ?? execution.startDate) | date('yyyy-MM')) ~ '.csv']}}"
+  
 tasks:
   - id: set_label
     type: io.kestra.plugin.core.execution.Labels
